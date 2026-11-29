@@ -4,6 +4,9 @@
 # with a dated marker; monitor-dedupe.sh ignores them for $SUPPRESS_DAYS (default 14) days,
 # after which they are investigated again. Expired and re-added entries are pruned whenever
 # the issue is rewritten. Close the issue to un-suppress everything.
+# Fingerprints judged `transient` (a one-off that already recovered, e.g. a cold start after a
+# deploy) are neither filed nor suppressed: they are only listed in the run summary, so a
+# signal that is still firing on the next run gets investigated again.
 # If the investigation produced nothing usable, files the raw anomalies so nothing is lost.
 #
 # Usage: REPO=... GH_TOKEN=... OUT=.claude-out RUN_URL=... monitor-post.sh
@@ -77,4 +80,14 @@ ${kept}
 ${lines}"
   fi
 fi
-log "filed $count incident(s), suppressed $(jq length <<<"$noise") signal(s)"
+transient="$(jq -c '[.transient[]? | {fingerprint, reason}]' "$INC")"
+ntransient="$(jq length <<<"$transient")"
+if [ "$ntransient" -gt 0 ]; then
+  lines="$(jq -r '.[] | "- `\(.fingerprint)`: \(.reason)"' <<<"$transient" | defang)"
+  log "transient (not filed, not suppressed): $ntransient"
+  printf '%s\n' "$lines"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    printf '### Transient (recovered, not filed)\n%s\n' "$lines" >> "$GITHUB_STEP_SUMMARY"
+  fi
+fi
+log "filed $count incident(s), suppressed $(jq length <<<"$noise") signal(s), $ntransient transient"

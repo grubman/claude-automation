@@ -71,6 +71,9 @@ Noise goes into one **"Monitoring: suppressed signals"** issue with a dated mark
 suppression **expires after 14 days** (undated markers count as expired), so a later
 regression on a once-noisy signal is investigated again. Close that issue to un-suppress
 everything.
+A one-off that has already recovered, typically a cold start right after a deploy swap, is
+classified **transient**. It is not filed and not suppressed, only listed in the run summary,
+so if it is still firing on the next run it is investigated again.
 
 Fixed issues don't come back as false alarms. When a `monitoring` issue is closed (normally by a
 merged `Closes #n` PR), its fingerprints keep being checked for 7 days:
