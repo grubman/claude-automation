@@ -32,10 +32,17 @@ dimensions that matter are in the **Project context** section below (when presen
 2. For each incident: impact (routes, counts, since when), evidence (1–3 KQL queries you
    ran, with key numbers), most likely root cause with `file:line`, correlation with a
    deploy/commit if any, a suggested fix approach, and your confidence.
-3. If something is clearly not a problem (expected errors from a health probe, a one-off
-   transient blip that already recovered, a known third-party outage), list its
-   fingerprint under `noise` with a one-line reason. Noise is suppressed for 14 days only.
-   When unsure, report it; don't suppress.
+3. If something is clearly not a problem (expected errors from a health probe, a known
+   third-party outage, a signal that is noise by its nature), list its fingerprint under
+   `noise` with a one-line reason. Noise is suppressed for 14 days, so use it only for signals
+   that will keep firing and keep being harmless. When unsure, report it; don't suppress.
+4. If it was a real but **one-off effect that has already recovered**, list its fingerprint
+   under `transient` with a one-line reason. Examples are a cold start or restart right after
+   a deploy/swap, or a short burst whose latest data is back to baseline. Transient is neither
+   filed nor suppressed: it only appears in the run summary, and if the signal is still firing
+   on the next run it is investigated again from scratch. Use it only when the data shows
+   recovery, not just that you expect it, and name what it lines up with (deploy run, restart
+   time).
 
 Never include secrets, connection strings, tokens (including `?token=` query strings),
 or personal data (emails, names) in your output; opaque ids are fine. Never write the
@@ -54,7 +61,8 @@ Write `.claude-out/incidents.json`. Do not create issues or comments yourself.
       "body": "## Impact\n...\n## Evidence\n...\n## Likely root cause\n`src/...:42` ...\n## Suggested fix\n...\n## Confidence\nmedium — ..."
     }
   ],
-  "noise": [ { "fingerprint": "...", "reason": "..." } ]
+  "noise": [ { "fingerprint": "...", "reason": "..." } ],
+  "transient": [ { "fingerprint": "...", "reason": "..." } ]
 }
 ```
-Every fingerprint from the input must appear exactly once, in an incident or in `noise`.
+Every fingerprint from the input must appear exactly once: in an incident, in `noise`, or in `transient`.
